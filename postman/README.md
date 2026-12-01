@@ -58,3 +58,25 @@ Folders 04 and 06 wait (14 s and 10 s) for the real timer, outbox and consumer.
 
 "Exactly one per recipient" is the redelivery guard as seen from the API. Real Kafka redelivery is covered by
 notification-service's unit tests and the Phase 10a live run.
+
+## Alert escalation collection
+
+`CareRound-Escalation.postman_collection.json` + `CareRound-Escalation.postman_environment.json` (single
+`gatewayBaseUrl`). Same procedure: folders **00–01**, activate `doctor`, `chargeNurse`, `otherNurse`, then **02–09**.
+
+**Short windows, test run only.** Start notification-service with
+`APP_ESCALATION_LEVEL1_SECONDS=20 APP_ESCALATION_LEVEL2_SECONDS=20` (Spring's environment form of
+`app.escalation.level1-seconds` / `level2-seconds`). Do not change the 90 s defaults in `application.properties`. The
+waits in folders 04–07 are tuned to 20 s; the run takes about 5 minutes.
+
+| Folder | Checks |
+|---|---|
+| 04 - Acknowledged at level 0 | no copy, no escalation |
+| 05 - Charge nurse acknowledges the copy | one CRITICAL level-1 copy; its ack stops the ladder |
+| 06 - Nobody acknowledges | exactly one OPEN automatic escalation; admin resolves (idempotent); charge nurse cannot |
+| 07 - Medication overdue | the charge nurse already has an alert → both alerts skip to level 2; a late ack resolves its escalation; priority defaults from the task type |
+| 08 - Manual escalation and denials | ALERT / TASK / ROUND; 400, 401, 403, 404; size cap |
+| 09 - Cleanup | resolves escalations and emergencies, acknowledges what is left |
+
+The admin STOMP feed and real Kafka redelivery cannot be exercised from Postman; they are live checks, and "exactly
+one" is the redelivery guard as seen from the API.
