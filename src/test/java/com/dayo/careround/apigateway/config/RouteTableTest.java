@@ -46,6 +46,9 @@ class RouteTableTest {
             "/api/v1/alerts/mine, notification-alerts",
             "/api/v1/alerts/00000000-0000-0000-0000-000000000001/acknowledge, notification-alerts",
             "/api/v1/care-tasks/00000000-0000-0000-0000-000000000001/start, care-task",
+            // Phase 10b: escalations, separate from the alerts rule
+            "/api/v1/escalations, notification-escalations",
+            "/api/v1/escalations/00000000-0000-0000-0000-000000000001/resolve, notification-escalations",
             // specific-before-general and public paths
             "/api/v1/wards/00000000-0000-0000-0000-000000000001/alerts, notification-ward-alerts",
             "/api/v1/wards/00000000-0000-0000-0000-000000000001, ward",
