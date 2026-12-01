@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "f10914d3-93db-53d3-94e4-a01241ae4a36",
     "name": "CareRound - Alert escalation (via gateway)",
-    "description": "Phase 10b through the gateway: the escalation ladder, stop on acknowledge, and the escalation endpoints. notification-service must run with APP_ESCALATION_LEVEL1_SECONDS=20 and APP_ESCALATION_LEVEL2_SECONDS=20 (test run only). Folders 00-01, activate the three accounts (folder 02's manual step), then 02-09.",
+    "description": "Phase 10b through the gateway: the escalation ladder, stop on acknowledge, and the escalation endpoints. notification-service must run with APP_ESCALATION_LEVEL1_SECONDS=20 and APP_ESCALATION_LEVEL2_SECONDS=20 (test run only). Folders 00-01, activate the three accounts (folder 02's manual step), then 02-10.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -635,6 +635,94 @@
           ]
         },
         {
+          "name": "Patient Resolved (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/patients",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Resolved\",\n  \"lastName\": \"Run{{runId}}\",\n  \"wardId\": \"{{wardPublicId}}\",\n  \"bedNumber\": \"E3-{{runId}}\",\n  \"dateOfBirth\": \"1955-05-05\",\n  \"status\": \"ADMITTED\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('patientRes', pm.response.json().publicId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nursing task type (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/task-type-definitions",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "task-type-definitions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Escalation OBS {{runId}}\",\n  \"defaultPriorityLevel\": \"HIGH\",\n  \"requiresDoctorOrder\": false\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('careTypeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Medication task type, default HIGH (201)",
           "request": {
             "method": "POST",
@@ -1150,6 +1238,44 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The ward original is acknowledged too (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/wards/{{wardPublicId}}/alerts",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "wards",
+                "{{wardPublicId}}",
+                "alerts"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('acknowledged by the charge nurse', function () { const a = pm.response.json().find(x => x.publicId === pm.environment.get('alertAck1')); pm.expect(a.acknowledgedBy).to.eql(pm.environment.get('chargeNurseId')); pm.expect(a.escalationState).to.eql('ACKNOWLEDGE'); });"
                 ]
               }
             }
@@ -1881,7 +2007,7 @@
           ]
         },
         {
-          "name": "Admin: that escalation was resolved automatically (200)",
+          "name": "Admin: one escalation for the event, resolved automatically (200)",
           "request": {
             "method": "GET",
             "header": [
@@ -1920,12 +2046,54 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('resolved by the doctor; the charge nurse one is still open', function () {",
-                  "    const of = id => pm.response.json().items.filter(e => e.targetId === id);",
-                  "    const d = of(pm.environment.get('medDoctorAlert')), c = of(pm.environment.get('medChargeAlert'));",
-                  "    pm.expect(d.length).to.eql(1); pm.expect(d[0].status).to.eql('RESOLVED'); pm.expect(d[0].resolvedAutomatically).to.eql(true); pm.expect(d[0].resolvedBy).to.eql(pm.environment.get('doctorId'));",
-                  "    pm.expect(c.length).to.eql(1); pm.expect(c[0].status).to.eql('OPEN');",
+                  "pm.test('one for both recipients, resolved by the doctor', function () {",
+                  "    const ids = [pm.environment.get('medDoctorAlert'), pm.environment.get('medChargeAlert')];",
+                  "    const e = pm.response.json().items.filter(x => ids.includes(x.targetId));",
+                  "    pm.expect(e.length).to.eql(1); pm.expect(e[0].status).to.eql('RESOLVED'); pm.expect(e[0].resolvedAutomatically).to.eql(true); pm.expect(e[0].resolvedBy).to.eql(pm.environment.get('doctorId'));",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The charge nurse's alert is not marked acknowledged (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{chargeNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/alerts/mine?unacknowledgedOnly=true",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "unacknowledgedOnly",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('still unacknowledged', function () { pm.expect(pm.response.json().map(a => a.publicId)).to.include(pm.environment.get('medChargeAlert')); });"
                 ]
               }
             }
@@ -1934,7 +2102,442 @@
       ]
     },
     {
-      "name": "08 - Manual escalation and denials",
+      "name": "08 - Handled stops the ladder",
+      "item": [
+        {
+          "name": "otherNurse declares an emergency (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/emergencies",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emergencies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientRes}}\",\n  \"idempotencyKey\": \"{{genEmergencyKey}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('genEmergencyKey', 'pm-escal-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('episodeRes', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ward replay has the original at level 0 (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/wards/{{wardPublicId}}/alerts",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "wards",
+                "{{wardPublicId}}",
+                "alerts"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Outbox (5 s) and the Kafka consumer; well inside the 20 s level-1 window.",
+                  "setTimeout(() => {}, 11000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('exactly one emergency alert for this patient, level 0', function () {",
+                  "    const a = pm.response.json().filter(x => x.patientId === pm.environment.get('patientRes'));",
+                  "    pm.expect(a.length).to.eql(1); pm.expect(a[0].escalationLevel).to.eql(0); pm.expect(a[0].escalationState).to.eql('PENDING');",
+                  "    pm.environment.set('alertRes', a[0].publicId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "otherNurse resolves the emergency (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/emergencies/{{episodeRes}}/resolve",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "emergencies",
+                "{{episodeRes}}",
+                "resolve"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: no escalation for this alert (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/escalations?wardId={{wardPublicId}}&size=100",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "escalations"
+              ],
+              "query": [
+                {
+                  "key": "wardId",
+                  "value": "{{wardPublicId}}"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Past both windows.",
+                  "setTimeout(() => {}, 45000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('resolved emergency did not escalate', function () { pm.expect(pm.response.json().items.filter(e => e.targetId === pm.environment.get('alertRes'))).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "HIGH nursing task due in 3 s (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/care-tasks",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "care-tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientRes}}\",\n  \"taskTypeId\": \"{{careTypeId}}\",\n  \"origin\": \"NURSING_CARE_PLAN\",\n  \"windowStart\": \"{{genStart}}\",\n  \"deadline\": \"{{genDeadline}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const iso = s => new Date(Date.now() + s * 1000).toISOString();",
+                  "pm.environment.set('genStart', iso(-60)); pm.environment.set('genDeadline', iso(3));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('lateTaskId', pm.response.json().publicId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ward replay has TASK_OVERDUE (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/wards/{{wardPublicId}}/alerts",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "wards",
+                "{{wardPublicId}}",
+                "alerts"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Overdue timer, outbox and consumer.",
+                  "setTimeout(() => {}, 16000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('one, level 0', function () { const a = pm.response.json().filter(x => x.taskPublicId === pm.environment.get('lateTaskId')); pm.expect(a.length).to.eql(1); pm.expect(a[0].type).to.eql('TASK_OVERDUE'); pm.environment.set('alertLate', a[0].publicId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "otherNurse starts the late task (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/care-tasks/{{lateTaskId}}/start",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "care-tasks",
+                "{{lateTaskId}}",
+                "start"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "otherNurse completes the late task (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherNurseAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/care-tasks/{{lateTaskId}}/complete",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "care-tasks",
+                "{{lateTaskId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: no escalation for this alert (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayBaseUrl}}/api/v1/escalations?wardId={{wardPublicId}}&size=100",
+              "host": [
+                "{{gatewayBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "escalations"
+              ],
+              "query": [
+                {
+                  "key": "wardId",
+                  "value": "{{wardPublicId}}"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Past both windows.",
+                  "setTimeout(() => {}, 50000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('completed task did not escalate', function () { pm.expect(pm.response.json().items.filter(e => e.targetId === pm.environment.get('alertLate'))).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Manual escalation and denials",
       "item": [
         {
           "name": "Charge nurse escalates an alert (201)",
@@ -2555,7 +3158,7 @@
       ]
     },
     {
-      "name": "09 - Cleanup",
+      "name": "10 - Cleanup",
       "item": [
         {
           "name": "Resolve the manual alert escalation (200)",
