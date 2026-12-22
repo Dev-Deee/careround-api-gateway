@@ -14,7 +14,7 @@ python3 infra/seed-data.py
 | Creates | Notes |
 |---|---|
 | Morning (07:00–19:00) and Night (19:00–07:00) shifts | reused when they already exist; the Postman collections pick the current shift by these names |
-| Hospital-default staffing rules, NURSE and DOCTOR, both shifts | floor 1, so the last nurse or doctor on shift cannot clock out (409) |
+| Hospital-default staffing rules, NURSE and DOCTOR, both shifts | created only with a shift the run creates (ward-service accepts duplicates and cannot list rules); floor 1, so the last nurse or doctor on shift cannot clock out (409) |
 | A ward; task types MEDICATION/HIGH, nursing HIGH, nursing LOW | new each run |
 | Admin (`MANAGE_SYSTEM_CONFIG`, `GRANT_PERMISSIONS`), doctor, charge nurse, second nurse | activated from the links in the notification log; random passwords |
 | Charge of the ward for the current shift, to the charge nurse, who is clocked in | ids in `SEED_STATE` are the token `sub` (the id the services use); `authPublicId` is what create-user returned |

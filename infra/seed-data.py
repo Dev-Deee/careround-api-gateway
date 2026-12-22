@@ -96,14 +96,19 @@ def main():
     sa = login(auth_env['SEED_ADMIN_EMAIL'], auth_env['SEED_ADMIN_PASSWORD'])
     print('super-admin logged in')
 
-    # shifts and hospital-default staffing rules are global: reuse what exists
+    # Shifts and hospital-default staffing rules are global: reuse what exists. Ward-service accepts duplicate rules
+    # and has no endpoint that lists them, so rules are created only together with a shift this run creates.
     _, existing = call('GET', '/api/v1/shift-definitions', token=sa)
     by_name = {s['name']: s for s in existing or []}
     state['shifts'] = {}
+    new_shifts = []
     for name, start, end in SHIFTS:
-        s = by_name.get(name) or call('POST', '/api/v1/shift-definitions', {'name': name, 'startTime': start, 'endTime': end}, token=sa)[1]
+        s = by_name.get(name)
+        if not s:
+            s = call('POST', '/api/v1/shift-definitions', {'name': name, 'startTime': start, 'endTime': end}, token=sa)[1]
+            new_shifts.append(s['id'])
         state['shifts'][name] = s['id']
-    for shift_id in state['shifts'].values():
+    for shift_id in new_shifts:
         for role in ('NURSE', 'DOCTOR'):
             status, _ = call('POST', '/api/v1/staffing-requirements', {'scope': 'HOSPITAL_DEFAULT', 'role': role, 'shiftId': shift_id,
                                                                         'ratio': 4 if role == 'NURSE' else 10, 'floor': 1}, token=sa, expect=(201, 409))
