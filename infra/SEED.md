@@ -17,7 +17,7 @@ python3 infra/seed-data.py
 | Hospital-default staffing rules, NURSE and DOCTOR, both shifts | floor 1, so the last nurse or doctor on shift cannot clock out (409) |
 | A ward; task types MEDICATION/HIGH, nursing HIGH, nursing LOW | new each run |
 | Admin (`MANAGE_SYSTEM_CONFIG`, `GRANT_PERMISSIONS`), doctor, charge nurse, second nurse | activated from the links in the notification log; random passwords |
-| Charge of the ward for the current shift, to the charge nurse | |
+| Charge of the ward for the current shift, to the charge nurse, who is clocked in | ids in `SEED_STATE` are the token `sub` (the id the services use); `authPublicId` is what create-user returned |
 | One admitted patient with a next-of-kin | |
 
 The super-admin password is read from auth-service's `.env`, and activation tokens from the log. Neither is printed

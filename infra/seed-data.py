@@ -13,7 +13,7 @@ Inputs come from the environment and from files, never from the command line, an
   GATEWAY_URL       default http://localhost:8080
 Every run makes a new ward, accounts and patient (suffix = run id). Shifts, staffing rules: reused when they exist.
 """
-import json, os, re, secrets, string, sys, time, urllib.error, urllib.request
+import base64, json, os, re, secrets, string, sys, time, urllib.error, urllib.request
 
 GW = os.environ.get('GATEWAY_URL', 'http://localhost:8080').rstrip('/')
 ROOT = os.environ.get('CAREROUND_ROOT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -142,11 +142,18 @@ def main():
         pw = password()
         call('POST', '/api/v1/auth/activate-account', {'token': activation_token(u['first'], u['last']), 'password': pw})
         u['password'] = pw
+    for key, u in state['users'].items():
+        # Staff are identified everywhere by the token's sub, not by the publicId create-user returns.
+        claims = json.loads(base64.urlsafe_b64decode(login(u['email'], u['password']).split('.')[1] + '=='))
+        u['authPublicId'], u['id'] = u['id'], claims['sub']
     print('accounts created and activated:', ', '.join(state['users']))
 
     _, grant = call('POST', '/api/v1/charge-assignments', {'wardId': state['wardId'], 'nurseId': state['users']['chargeNurse']['id'],
                                                            'shiftId': current_id}, token=sa)
     state['chargeAssignmentId'] = grant['id']
+    # The ladder only reaches a charge nurse who is on shift: clock them in.
+    call('POST', '/api/v1/attendance/clock-in', {'wardId': state['wardId'], 'staffRole': 'NURSE'},
+         token=login(state['users']['chargeNurse']['email'], state['users']['chargeNurse']['password']), expect=(201, 409))
 
     _, patient = call('POST', '/api/v1/patients', {'firstName': 'Pat', 'lastName': f'Seed{run}', 'wardId': state['wardId'],
                                                    'bedNumber': f'S-{run[-4:]}', 'dateOfBirth': '1958-03-14', 'status': 'ADMITTED'}, token=sa)
