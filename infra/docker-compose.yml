@@ -1,0 +1,52 @@
+# Postgres, Kafka and Redis for local development. Start it with ./bootstrap.sh (see README.md).
+# Credentials come from infra/.env (gitignored). Ports are bound to localhost only.
+name: careround
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: careround-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in infra/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in infra/.env}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Single KRaft node with the image's own defaults: localhost:9092, topics created on first use.
+  kafka:
+    image: apache/kafka:4.3.1
+    container_name: careround-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+    ports:
+      - "127.0.0.1:9092:9092"
+    mem_limit: 768m
+
+  # No persistence on purpose: everything in Redis can be rebuilt from Postgres.
+  redis:
+    image: redis:7-alpine
+    container_name: careround-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:
