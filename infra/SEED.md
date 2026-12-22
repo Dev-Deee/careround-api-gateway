@@ -13,7 +13,7 @@ python3 infra/seed-data.py
 
 | Creates | Notes |
 |---|---|
-| Day (07:00–19:00) and Night (19:00–07:00) shifts | reused when they already exist |
+| Morning (07:00–19:00) and Night (19:00–07:00) shifts | reused when they already exist; the Postman collections pick the current shift by these names |
 | Hospital-default staffing rules, NURSE and DOCTOR, both shifts | floor 1, so the last nurse or doctor on shift cannot clock out (409) |
 | A ward; task types MEDICATION/HIGH, nursing HIGH, nursing LOW | new each run |
 | Admin (`MANAGE_SYSTEM_CONFIG`, `GRANT_PERMISSIONS`), doctor, charge nurse, second nurse | activated from the links in the notification log; random passwords |

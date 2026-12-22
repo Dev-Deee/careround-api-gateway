@@ -19,7 +19,7 @@ GW = os.environ.get('GATEWAY_URL', 'http://localhost:8080').rstrip('/')
 ROOT = os.environ.get('CAREROUND_ROOT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOG = os.environ.get('NOTIFICATION_LOG')
 STATE = os.environ.get('SEED_STATE')
-SHIFTS = [('Day', '07:00:00', '19:00:00'), ('Night', '19:00:00', '07:00:00')]
+SHIFTS = [('Morning', '07:00:00', '19:00:00'), ('Night', '19:00:00', '07:00:00')]
 TASK_TYPES = [('med', 'Medication', 'HIGH', True), ('obsHigh', 'Observations', 'HIGH', False), ('obsLow', 'Wound check', 'LOW', False)]
 
 
