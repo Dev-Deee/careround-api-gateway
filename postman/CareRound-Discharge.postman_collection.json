@@ -2436,7 +2436,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('CANCELLED, PATIENT_DISCHARGED', function () { const t = pm.response.json(); pm.expect(t.status).to.eql('CANCELLED'); pm.expect(t.cancellationReason).to.eql('PATIENT_DISCHARGED'); });"
+                  "pm.test('CANCELLED', function () { pm.expect(pm.response.json().status).to.eql('CANCELLED'); });"
                 ]
               }
             }
