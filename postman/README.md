@@ -81,3 +81,23 @@ waits in folders 04–08 are tuned to 20 s; the run takes about 7 minutes.
 
 The admin STOMP feed and real Kafka redelivery cannot be exercised from Postman; they are live checks, and "exactly
 one" is the redelivery guard as seen from the API.
+
+## Discharge collection (Phase 10c)
+
+`CareRound-Discharge.postman_collection.json` + `CareRound-Discharge.postman_environment.json` (single
+`gatewayBaseUrl`). Set `superAdminEmail`/`superAdminPassword`, run folders **00–01**, activate `doctor`, `otherDoctor`
+and `nurse` from the emailed links (folder 02's manual step), then run **02–06**. Folder 06 waits 10 s twice for the
+patient-service outbox and the round-service and care-task consumers.
+
+| Folder | Checks |
+|---|---|
+| 00 - Bootstrap | admin login (fresh `runId`), two wards, a task type |
+| 01 - Setup Staff | a doctor on the ward, a doctor on the other ward, a nurse on the ward |
+| 02 - Activate and Log In | logins; ids captured from the JWT `sub` |
+| 03 - Gate (FR-4.1) | `POST /patients/{id}/discharge` → 409 with no note, with only a DRAFT discharge note, with only a COMMITTED ROUND note, and with only another patient's COMMITTED discharge note; the patient stays ADMITTED in its bed |
+| 04 - Wrong roles and states | nurse, doctor of another ward and admin → 403; no token → 401; unknown patient → 404; `PATCH /status` with DISCHARGED → 409; a patient with an active emergency → 409 |
+| 05 - Discharge and read side | the ward's doctor discharges: DISCHARGED, `wardId`/`bedNumber` null, `dischargedBy`/`dischargedFromWardId`/`dischargedAt`/`dischargeNoteId` set; a repeat returns the stored result; the record and notes stay readable; the ward list drops the patient, `includeDischarged=true` and `status=DISCHARGED` still list it |
+| 06 - Reviews and tasks close | after discharge the patient's review is DISCHARGED while the other patient's stays PENDING, the round stays IN_PROGRESS, the open task is CANCELLED with reason `PATIENT_DISCHARGED`; discharging the other patient lets the round derive COMPLETED |
+
+Only a doctor whose token ward is the patient's ward may discharge. Stopping round-service (discharge then fails
+closed with 503), Kafka redelivery, alerts and concurrency are live checks outside this collection.
