@@ -1,0 +1,290 @@
+# The whole system in containers: Postgres, Kafka, Redis and the nine services. Start it with ../up.sh (see ../README.md).
+# Only the gateway is reachable from this computer. Everything else, all gRPC ports included, stays on a private network.
+name: careround-full
+
+x-service: &service
+  restart: unless-stopped # also after an OutOfMemoryError, on which every service exits
+  mem_limit: 640m
+  pids_limit: 512
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [backend]
+  logging: &logging
+    driver: json-file
+    options: {max-size: 20m, max-file: "5"}
+
+# The three services with an audit log do not own their tables: their database user can add audit entries, never change or remove one.
+# So their migrations run on their own, as the owner; ../up.sh does that before it starts the services.
+x-migrate: &migrate
+  image: flyway/flyway:12.4.0-alpine@sha256:b43c3d9b7227687682a9124451ac3dbc9b0003eca65290ad1dcda760345bc680
+  profiles: [migrate]
+  command: ["-connectRetries=10", "-baselineOnMigrate=true", "-baselineVersion=1", "migrate"]
+  mem_limit: 256m
+  cap_drop: [ALL]
+  cap_add: [DAC_READ_SEARCH] # the files belong to whoever cloned the repository
+  security_opt: ["no-new-privileges:true"]
+  networks: [backend]
+
+services:
+  postgres:
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?run ../up.sh}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run ../up.sh}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    mem_limit: 512m
+    logging: *logging
+    healthcheck: # over TCP: during the first start Postgres answers on its socket before it is really up
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\""]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  kafka:
+    image: apache/kafka:4.3.1@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
+    restart: unless-stopped
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks: [backend]
+    mem_limit: 768m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS=-Xmx64m /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null"]
+      interval: 15s
+      timeout: 15s
+      retries: 12
+
+  # No persistence on purpose. A restart loses only what can be asked for again: unsent activation links, one-time codes, rate limits.
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [backend]
+    mem_limit: 256m
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  auth-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-auth-service
+    image: careround-auth-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-auth-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_auth_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATA_REDIS_HOST: redis
+      AUTH_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      USER_GRPC_ADDRESS: dns:///user-service:9091
+      WARD_GRPC_ADDRESS: dns:///ward-service:9093
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  user-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-user-service
+    image: careround-user-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-user-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_user_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      USER_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+
+  ward-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-ward-service
+    image: careround-ward-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-ward-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_ward_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      WARD_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      PATIENT_GRPC_ADDRESS: dns:///patient-service:9090
+      USER_GRPC_ADDRESS: dns:///user-service:9091
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+
+  patient-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-patient-service
+    image: careround-patient-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-patient-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_patient_db
+      DB_USERNAME: careround_patient_app # instead of the owner in the .env file: may only add to the audit log
+      DB_PASSWORD: ${PATIENT_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
+      SPRING_FLYWAY_ENABLED: "false" # patient-migrate has done it
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATA_REDIS_HOST: redis
+      PATIENT_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      WARD_GRPC_ADDRESS: dns:///ward-service:9093
+      ROUND_GRPC_ADDRESS: dns:///round-service:9096
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  round-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-round-service
+    image: careround-round-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-round-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_round_db
+      DB_USERNAME: careround_round_app # instead of the owner in the .env file: may only add to the audit log
+      DB_PASSWORD: ${ROUND_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
+      SPRING_FLYWAY_ENABLED: "false" # round-migrate has done it
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ROUND_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      PATIENT_GRPC_ADDRESS: dns:///patient-service:9090
+      WARD_GRPC_ADDRESS: dns:///ward-service:9093
+      CARE_TASK_GRPC_ADDRESS: dns:///care-task-service:9094
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+
+  care-task-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-care-task-service
+    image: careround-care-task-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-care-task-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_care_task_db
+      DB_USERNAME: careround_care_task_app # instead of the owner in the .env file: may only add to the audit log
+      DB_PASSWORD: ${CARE_TASK_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
+      SPRING_FLYWAY_ENABLED: "false" # care-task-migrate has done it
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATA_REDIS_HOST: redis
+      CARE_TASK_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      PATIENT_GRPC_ADDRESS: dns:///patient-service:9090
+      WARD_GRPC_ADDRESS: dns:///ward-service:9093
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  notification-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-notification-service
+    image: careround-notification-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-notification-service/.env", format: raw}]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_notification_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATA_REDIS_HOST: redis
+      AUTH_GRPC_ADDRESS: dns:///auth-service:9095
+      PATIENT_GRPC_ADDRESS: dns:///patient-service:9090
+      WARD_GRPC_ADDRESS: dns:///ward-service:9093
+      CARE_TASK_GRPC_ADDRESS: dns:///care-task-service:9094
+      ROUND_GRPC_ADDRESS: dns:///round-service:9096
+      # Prints activation links and codes to the log. Only for trying the system out: there is no real e-mail or SMS provider yet.
+      APP_NOTIFICATION_LOG_DELIVERY_PAYLOAD: ${LOG_DELIVERY_PAYLOAD:-false}
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  realtime-service:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-realtime-service
+    image: careround-realtime-service
+    env_file: [{path: "${CAREROUND_ROOT}/careround-realtime-service/.env", format: raw}]
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis: {condition: service_healthy}
+
+  api-gateway:
+    <<: *service
+    build: ${CAREROUND_ROOT:?run ../up.sh}/careround-api-gateway
+    image: careround-api-gateway
+    env_file: [{path: "${CAREROUND_ROOT}/careround-api-gateway/.env", format: raw}]
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      APP_ROUTES_AUTH_URL: http://auth-service:8081
+      APP_ROUTES_USER_URL: http://user-service:8082
+      APP_ROUTES_WARD_URL: http://ward-service:8083
+      APP_ROUTES_PATIENT_URL: http://patient-service:8084
+      APP_ROUTES_ROUND_URL: http://round-service:8085
+      APP_ROUTES_CARE_TASK_URL: http://care-task-service:8086
+      APP_ROUTES_NOTIFICATION_URL: http://notification-service:8087
+      APP_ROUTES_REALTIME_URL: http://realtime-service:8088
+    depends_on:
+      redis: {condition: service_healthy}
+    networks: [backend, edge]
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  # One run each, started by ../up.sh
+  patient-migrate:
+    <<: *migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/careround_patient_db
+      FLYWAY_USER: ${DB_USERNAME}
+      FLYWAY_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${CAREROUND_ROOT}/careround-patient-service/src/main/resources/db/migration:/flyway/sql:ro
+
+  round-migrate:
+    <<: *migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/careround_round_db
+      FLYWAY_USER: ${DB_USERNAME}
+      FLYWAY_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${CAREROUND_ROOT}/careround-round-service/src/main/resources/db/migration:/flyway/sql:ro
+
+  care-task-migrate:
+    <<: *migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/careround_care_task_db
+      FLYWAY_USER: ${DB_USERNAME}
+      FLYWAY_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${CAREROUND_ROOT}/careround-care-task-service/src/main/resources/db/migration:/flyway/sql:ro
+
+networks:
+  backend:
+    internal: true # no way in from outside and no way out
+  edge:
+
+volumes:
+  postgres_data:
+  kafka_data:
