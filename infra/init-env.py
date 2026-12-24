@@ -47,6 +47,14 @@ for f in files:
         if known.setdefault(k, v) != v: conflicts.add(k)
 if conflicts: sys.exit('Different values in the .env files, nothing was changed: ' + ', '.join(sorted(conflicts)))
 
+SECRET = {'DB_PASSWORD', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'SEED_ADMIN_PASSWORD', 'NOTIFICATION_GRPC_KEY'}
+wrong = [f'{os.path.relpath(f, ROOT)}: {k} still has the placeholder of the example. Delete the line and run this again'
+         for f in files for k, v in read(f).items() if k in SECRET and (v == 'change-me' or '<' in v)]
+# Docker reads these files as they are, the services by themselves take quotes off: only a value without any means the same to both.
+wrong += [f'{os.path.relpath(f, ROOT)}: {k} is in quotes. Take them off' for f in files for k, v in read(f).items() if v[0] in '"\'']
+wrong += [f'infra/.env: {k} contains a $ or a #, which Docker Compose would change. Choose another one' for k, v in read(files[0]).items() if '$' in v or '#' in v]
+if wrong: sys.exit('Nothing was changed.\n  ' + '\n  '.join(wrong))
+
 for f in files:
     have = read(f)
     with open(f + '.example') as e: example = {m[1]: m[2] for m in map(LINE.match, e) if m}
@@ -60,5 +68,6 @@ for f in files:
     text = open(f).read() if os.path.exists(f) else ''
     if text and not text.endswith('\n'): text += '\n'
     fd = os.open(f, os.O_WRONLY | os.O_CREAT, 0o600)
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, 'w') as out: out.write(text + ''.join(new))
     print(f'  {os.path.relpath(f, ROOT)}: added {", ".join(missing)}')

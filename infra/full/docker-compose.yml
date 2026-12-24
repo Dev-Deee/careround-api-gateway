@@ -25,7 +25,6 @@ services:
       POSTGRES_DB: postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro
     networks: [backend]
     mem_limit: 512m
     logging: *logging
@@ -65,7 +64,7 @@ services:
       timeout: 15s
       retries: 12
 
-  # No persistence on purpose: everything in Redis can be rebuilt from Postgres.
+  # No persistence on purpose. A restart loses only what can be asked for again: unsent activation links, one-time codes, rate limits.
   redis:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: always

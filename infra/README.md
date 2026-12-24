@@ -6,7 +6,8 @@
 ./infra/up.sh
 ```
 
-It needs Docker, Python 3, openssl, the nine `careround-*` repositories side by side and about 6 GB of free memory. It
+It needs Docker with Compose 2.30 or newer, Python 3, openssl, the nine `careround-*` repositories side by side and about 6 GB of free memory
+(the limits add up to 7.3 GB). There is no need to copy the `.env.example` files. It
 creates missing `.env` values (random, mode 600, never printed, existing ones untouched), builds the images one by one,
 starts everything and waits until all of it is healthy. Then the API is on <http://localhost:8080>.
 

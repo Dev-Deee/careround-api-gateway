@@ -6,6 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export CAREROUND_ROOT="${CAREROUND_ROOT:-$(dirname "$(dirname "$here")")}"
+project="${COMPOSE_PROJECT_NAME:-careround-full}"
 compose=(docker compose --env-file "$here/.env" -f "$here/full/docker-compose.yml")
 [[ -z "${CAREROUND_OVERRIDE:-}" ]] || compose+=(-f "$CAREROUND_OVERRIDE")
 
@@ -18,6 +19,17 @@ for s in auth-service user-service ward-service patient-service round-service ca
   echo "  $s"; "${compose[@]}" build --quiet "$s"
 done
 
+echo "Databases"
+"${compose[@]}" up -d --wait --wait-timeout 180 postgres
+sql() { "${compose[@]}" exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -tAc "$1"' sh "$1" </dev/null; }
+# From outside its own socket Postgres does ask for the password.
+"${compose[@]}" exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$(hostname)" -U "$POSTGRES_USER" -d postgres -tAc "SELECT 1"' >/dev/null 2>&1 </dev/null || {
+  echo "The database was created with another DB_USERNAME or DB_PASSWORD than infra/.env has now. Put the old values back in all .env files," >&2
+  echo "or, only if nothing in it is needed any more, delete it: docker volume rm ${project}_postgres_data (after docker compose -p $project down)" >&2; exit 1; }
+for db in auth user ward patient round care_task notification; do
+  [[ "$(sql "SELECT 1 FROM pg_database WHERE datname = 'careround_${db}_db'")" == 1 ]] || { sql "CREATE DATABASE careround_${db}_db" >/dev/null; echo "  careround_${db}_db created"; }
+done
+
 echo "Starting"
-"${compose[@]}" up -d --wait --wait-timeout 420 || { "${compose[@]}" ps -a; echo "Not everything is up: docker compose -p careround-full logs <service>" >&2; exit 1; }
+"${compose[@]}" up -d --wait --wait-timeout 600 || { "${compose[@]}" ps -a; echo "Not everything is up: docker compose -p $project logs <service>" >&2; exit 1; }
 echo "CareRound is up: http://localhost:${GATEWAY_PORT:-8080}. The first admin's login is SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD in careround-auth-service/.env"
