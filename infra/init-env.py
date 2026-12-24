@@ -74,9 +74,13 @@ for f in files:
     target = os.path.realpath(f)
     fd = os.open(target + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     os.fchmod(fd, 0o600)
-    with os.fdopen(fd, 'w') as out:
-        out.write(text + ''.join(new))
-        out.flush()
-        os.fsync(out.fileno())
-    os.replace(target + '.new', target)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            out.write(text + ''.join(new))
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(target + '.new', target)
+    except BaseException:
+        os.remove(target + '.new') # git does not ignore this name
+        raise
     print(f'  {os.path.relpath(f, ROOT)}: added {", ".join(missing)}')
