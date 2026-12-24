@@ -16,7 +16,8 @@ starts everything and waits until all of it is healthy. Then the API is on <http
   or a family contact comes from notification-service (`NOTIFICATION_GRPC_KEY`).
 - patient-, round- and care-task-service log in to their database as `careround_<name>_app`. That user can add entries to the audit log,
   but not change, remove or empty it, and it owns no table. `up.sh` creates it, with a random password from `infra/.env`, and gives it its
-  rights again at every start; the migrations of these three run just before that, as the owner.
+  rights again at every start; the migrations of these three run just before that, as the owner. By hand, for one database, with `role` and
+  `password` in the first two lines: `(echo '\set role careround_patient_app'; echo "\set password '...'"; cat infra/full/audit-user.sql) | psql -v ON_ERROR_STOP=1 -d careround_patient_db`.
 - Services run as an ordinary user on a read-only file system, with memory limits. On an `OutOfMemoryError` a service
   exits and Docker starts it again.
 - There is no real e-mail or SMS provider yet, so nobody receives an activation link. To try the system out, start it with
