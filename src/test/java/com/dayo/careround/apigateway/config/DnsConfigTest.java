@@ -1,6 +1,7 @@
 package com.dayo.careround.apigateway.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
 import io.netty.bootstrap.Bootstrap;
@@ -26,6 +27,10 @@ import io.netty.resolver.dns.SingletonDnsServerAddressStreamProvider;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import reactor.netty.http.client.HttpClient;
 
 class DnsConfigTest {
@@ -85,6 +90,27 @@ class DnsConfigTest {
     void theDefaultIsAFewSeconds() {
         HttpClient client = new DnsConfig().shortDnsCache(new RoutesProperties()).customize(HttpClient.create());
         assertThat(client.configuration().getNameResolverProvider().cacheMaxTimeToLive()).isEqualTo(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void zeroIsRefusedWithTheNameOfTheSetting() {
+        RoutesProperties routes = new RoutesProperties();
+        routes.setDnsCacheSeconds(0);
+        assertThatThrownBy(() -> new DnsConfig().shortDnsCache(routes)).hasMessageContaining("app.routes.dns-cache-seconds");
+    }
+
+    /** The client the gateway really uses, as Spring builds it. */
+    @Test
+    void springAppliesItToTheGatewaysClient() {
+        new ReactiveWebApplicationContextRunner().withUserConfiguration(App.class)
+                .run(context -> assertThat(context.getBean(HttpClient.class).configuration().getNameResolverProvider()
+                        .cacheMaxTimeToLive()).isEqualTo(Duration.ofSeconds(5)));
+    }
+
+    @Configuration
+    @EnableAutoConfiguration
+    @Import({DnsConfig.class, RoutesProperties.class})
+    static class App {
     }
 
     private static HttpServer serve(String host, int port) throws Exception {
