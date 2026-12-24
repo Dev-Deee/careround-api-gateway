@@ -20,6 +20,7 @@ public class RoutesProperties {
     private String realtimeUrl = "http://localhost:8088";
     private int connectTimeoutMs = 2000;
     private int responseTimeoutMs = 30000;
+    private int dnsCacheSeconds = 5;
 
     public String urlFor(GatewayRoute.Service service) {
         return switch (service) {
