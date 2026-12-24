@@ -266,7 +266,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Dami\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.dami.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0841{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMDIS-DAMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Dami\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.dami.{{runId}}@careround.com\",\n  \"phoneNumber\": \"080{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMDIS-DAMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -315,7 +315,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Femi\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.femi.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0842{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMDIS-FEMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{otherWardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Femi\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.femi.{{runId}}@careround.com\",\n  \"phoneNumber\": \"081{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMDIS-FEMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{otherWardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -364,7 +364,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Ireti\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.ireti.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0843{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMDIS-IRETI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Ireti\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmdischarge.ireti.{{runId}}@careround.com\",\n  \"phoneNumber\": \"090{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMDIS-IRETI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],

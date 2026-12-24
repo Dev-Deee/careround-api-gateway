@@ -174,7 +174,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Dayo\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.dayo.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0841{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMESC-DAYO-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Dayo\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.dayo.{{runId}}@careround.com\",\n  \"phoneNumber\": \"080{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMESC-DAYO-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -223,7 +223,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Chioma\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.chioma.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0842{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMESC-CHIOMA-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Chioma\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.chioma.{{runId}}@careround.com\",\n  \"phoneNumber\": \"081{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMESC-CHIOMA-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -272,7 +272,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Tunde\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.tunde.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0843{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMESC-TUNDE-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Tunde\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmescal.tunde.{{runId}}@careround.com\",\n  \"phoneNumber\": \"090{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMESC-TUNDE-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
