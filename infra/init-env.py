@@ -29,7 +29,7 @@ def openssl(*args, stdin=None):
 
 def generate(name, known, example):
     if name == 'DB_USERNAME': return 'postgres'
-    if name == 'DB_PASSWORD' or name == 'NOTIFICATION_GRPC_KEY': return secrets.token_hex(32)
+    if name.endswith('DB_PASSWORD') or name == 'NOTIFICATION_GRPC_KEY': return secrets.token_hex(32)
     if name == 'SEED_ADMIN_PASSWORD': return secrets.token_urlsafe(18) + '-7aA'
     if name == 'JWT_PRIVATE_KEY':
         if known.get('JWT_PUBLIC_KEY'): sys.exit('A JWT_PUBLIC_KEY is set, but auth-service has no JWT_PRIVATE_KEY: put the matching one in its .env')
@@ -47,7 +47,8 @@ for f in files:
         if known.setdefault(k, v) != v: conflicts.add(k)
 if conflicts: sys.exit('Different values in the .env files, nothing was changed: ' + ', '.join(sorted(conflicts)))
 
-SECRET = {'DB_PASSWORD', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'SEED_ADMIN_PASSWORD', 'NOTIFICATION_GRPC_KEY'}
+SECRET = {'DB_PASSWORD', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'SEED_ADMIN_PASSWORD', 'NOTIFICATION_GRPC_KEY',
+          'PATIENT_DB_PASSWORD', 'ROUND_DB_PASSWORD', 'CARE_TASK_DB_PASSWORD'}
 wrong = [f'{os.path.relpath(f, ROOT)}: {k} still has the placeholder of the example. Delete the line and run this again'
          for f in files for k, v in read(f).items() if k in SECRET and (v == 'change-me' or '<' in v)]
 # Docker reads these files as they are, the services by themselves take quotes off: only a value without any means the same to both.

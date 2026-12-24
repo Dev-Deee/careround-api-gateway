@@ -35,6 +35,15 @@ for db in auth user ward patient round care_task notification; do
   [[ "$(sql "SELECT 1 FROM pg_database WHERE datname = 'careround_${db}_db'")" == 1 ]] || { sql "CREATE DATABASE careround_${db}_db" >/dev/null; echo "  careround_${db}_db created"; }
 done
 
+echo "Audit log users" # their tables first, then the rights on them
+for s in patient round care-task; do
+  db="${s//-/_}"; key="$(tr a-z- A-Z_ <<<"$s")_DB_PASSWORD"
+  "${compose[@]}" --profile migrate run --rm --no-deps -T "$s-migrate" </dev/null >/dev/null || { echo "The migration of careround_${db}_db failed: see above" >&2; exit 1; }
+  password="$(sed -n "s/^$key=//p" "$here/.env")"
+  { printf "\\set role careround_%s_app\n\\set password '%s'\n" "$db" "$password"; cat "$here/full/audit-user.sql"; } | # on stdin: never visible in a list of processes
+    "${compose[@]}" exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" >/dev/null' sh "careround_${db}_db"
+done
+
 echo "Starting"
 "${compose[@]}" up -d --wait --wait-timeout 600 || { "${compose[@]}" ps -a; echo "Not everything is up: docker compose -p $project logs <service>" >&2; exit 1; }
 echo "CareRound is up: http://localhost:${GATEWAY_PORT:-8080}. The first admin's login is SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD in careround-auth-service/.env"

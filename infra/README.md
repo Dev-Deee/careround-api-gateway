@@ -14,6 +14,9 @@ starts everything and waits until all of it is healthy. Then the API is on <http
 - Only the gateway has a port on this computer (127.0.0.1). Databases, Kafka, Redis and all gRPC ports stay on a private
   network without a way in or out. auth- and patient-service also check that a call for an activation link, a one-time code
   or a family contact comes from notification-service (`NOTIFICATION_GRPC_KEY`).
+- patient-, round- and care-task-service log in to their database as `careround_<name>_app`. That user can add entries to the audit log,
+  but not change, remove or empty it, and it owns no table. `up.sh` creates it, with a random password from `infra/.env`, and gives it its
+  rights again at every start; the migrations of these three run just before that, as the owner.
 - Services run as an ordinary user on a read-only file system, with memory limits. On an `OutOfMemoryError` a service
   exits and Docker starts it again.
 - There is no real e-mail or SMS provider yet, so nobody receives an activation link. To try the system out, start it with
