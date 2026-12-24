@@ -34,6 +34,7 @@ emailed links (folder 02's manual step: set `nursePassword`, `otherNursePassword
 | 04 - Reads | directory (no email/phone) + batch, patient paging, care-task list (paging, sort, `overdueDerived`, `mine`, `unassigned`), medication log, ward task stats, round lists and `/patients`, attendance, handovers list/detail, paged wards, admin user list, admin notifications (masked, `/failed`) |
 | 05 - Denials and bad input | nurse on medication log, non-charge nurse / doctor on stats, rounds and attendance, nurse/doctor on admin lists → 403; no scope filter, malformed id, 101 ids → 400; size clamp |
 | 06 - Cleanup | admin override clock-out of the run's nurse |
+| 07 - Another ward (11b) | a doctor of another ward gets 403 `REASON_REQUIRED` for the patient, notes, tasks and a round until the request carries `X-Access-Reason`; a nurse who is not in charge cannot create a round; the admin list shows the access flagged; the audit chain is intact |
 
 Medication task types are created with `defaultPriorityLevel: HIGH` and orders with `priorityLevel` (Phase 10a).
 Order 1 is created already late, so it is stored `OVERDUE` within one timer poll; the collection waits 3 s before

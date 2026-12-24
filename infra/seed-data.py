@@ -27,10 +27,11 @@ def fail(msg):
     sys.exit(f'seed-data: {msg}')
 
 
-def call(method, path, body=None, token=None, expect=(200, 201, 204)):
+def call(method, path, body=None, token=None, expect=(200, 201, 204), reason=None):
     req = urllib.request.Request(GW + path, method=method, data=None if body is None else json.dumps(body).encode())
     req.add_header('Content-Type', 'application/json')
     if token: req.add_header('Authorization', 'Bearer ' + token)
+    if reason: req.add_header('X-Access-Reason', reason)  # an admin has no ward
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             status, raw = r.status, r.read()
@@ -165,7 +166,7 @@ def main():
     state['patientId'] = patient['publicId']
     _, kin = call('POST', f"/api/v1/patients/{state['patientId']}/next-of-kin",
                   {'firstName': 'Kemi', 'lastName': f'Seed{run}', 'phone': f'+234809{run[-7:]}', 'relationship': 'CHILD',
-                   'languagePreference': 'en'}, token=sa)
+                   'languagePreference': 'en'}, token=sa, reason='Seed data for a test environment')
     state['nextOfKinId'] = (kin or {}).get('id') or (kin or {}).get('publicId')
     print('charge granted; patient and next-of-kin created')
 
