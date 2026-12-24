@@ -21,7 +21,7 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", CorrelationIdFilter.HEADER));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Access-Reason", CorrelationIdFilter.HEADER)); // the reason for opening a patient of another ward
         config.setExposedHeaders(List.of(CorrelationIdFilter.HEADER));
         config.setAllowCredentials(allowCredentials);
         config.setMaxAge(3600L);
