@@ -3,7 +3,7 @@
 name: careround-full
 
 x-service: &service
-  restart: always # also after an OutOfMemoryError, on which every service exits
+  restart: unless-stopped # also after an OutOfMemoryError, on which every service exits
   mem_limit: 640m
   pids_limit: 512
   read_only: true
@@ -18,7 +18,7 @@ x-service: &service
 services:
   postgres:
     image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USERNAME:?run ../up.sh}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?run ../up.sh}
@@ -36,7 +36,7 @@ services:
 
   kafka:
     image: apache/kafka:4.3.1@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
-    restart: always
+    restart: unless-stopped
     environment:
       KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
       KAFKA_NODE_ID: 1
@@ -67,7 +67,7 @@ services:
   # No persistence on purpose. A restart loses only what can be asked for again: unsent activation links, one-time codes, rate limits.
   redis:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    restart: always
+    restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     networks: [backend]
     mem_limit: 256m

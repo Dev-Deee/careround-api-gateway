@@ -11,6 +11,11 @@ compose=(docker compose --env-file "$here/.env" -f "$here/full/docker-compose.ym
 [[ -z "${CAREROUND_OVERRIDE:-}" ]] || compose+=(-f "$CAREROUND_OVERRIDE")
 
 docker info >/dev/null 2>&1 || { echo "Cannot reach Docker as $(id -un)." >&2; exit 1; }
+# With too little memory everything starts, and then Docker itself stops answering.
+memory=$(( $(docker info --format '{{.MemTotal}}') / 1048576 ))
+if (( memory < 6000 )) && [[ -z "${ALLOW_LITTLE_MEMORY:-}" ]]; then
+  echo "Docker has $memory MB of memory; the whole system needs 6 GB, better 8. Docker Desktop: Settings, Resources, Memory. Nothing was started." >&2; exit 1
+fi
 echo "Settings (.env files)"
 python3 "$here/init-env.py"
 
