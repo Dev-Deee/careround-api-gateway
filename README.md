@@ -87,7 +87,7 @@ the service, returned on the response (also on 401/404/429) and on the gateway's
 
 ## CORS and rate limiting
 
-- CORS is configured only here. Allowed headers `Authorization, Content-Type, Accept, X-Request-Id`; `X-Request-Id` is
+- CORS is configured only here. Allowed headers `Authorization, Content-Type, Accept, X-Access-Reason, X-Request-Id`; `X-Request-Id` is
   exposed. The services configure no CORS, so responses carry exactly one set of CORS headers.
 - Rate limiting covers only login, refresh, activate-account and confirm-email-change, per client IP (socket peer; `X-Forwarded-For` is not
   trusted) in fixed one-minute windows counted in Redis. If Redis is down or slower than 500 ms the request is allowed
