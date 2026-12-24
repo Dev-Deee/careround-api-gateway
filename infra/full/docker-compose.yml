@@ -144,6 +144,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_patient_db
       DB_USERNAME: careround_patient_app # instead of the owner in the .env file: may only add to the audit log
       DB_PASSWORD: ${PATIENT_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
       SPRING_FLYWAY_ENABLED: "false" # patient-migrate has done it
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_DATA_REDIS_HOST: redis
@@ -164,6 +166,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_round_db
       DB_USERNAME: careround_round_app # instead of the owner in the .env file: may only add to the audit log
       DB_PASSWORD: ${ROUND_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
       SPRING_FLYWAY_ENABLED: "false" # round-migrate has done it
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ROUND_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
@@ -183,6 +187,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_care_task_db
       DB_USERNAME: careround_care_task_app # instead of the owner in the .env file: may only add to the audit log
       DB_PASSWORD: ${CARE_TASK_DB_PASSWORD:?run ../up.sh}
+      DB_MIGRATION_USERNAME: "" # the owner's login never reaches this container, whatever the .env file says
+      DB_MIGRATION_PASSWORD: ""
       SPRING_FLYWAY_ENABLED: "false" # care-task-migrate has done it
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_DATA_REDIS_HOST: redis

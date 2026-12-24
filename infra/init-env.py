@@ -67,8 +67,10 @@ for f in files:
         if k not in OWN: known[k] = v
         new.append(f'{k}={v}\n')
     text = open(f).read() if os.path.exists(f) else ''
+    # An empty line of a copied example gives way to the value: two lines for one name are read differently by different programs.
+    text = ''.join(l for l in text.splitlines(True) if not (LINE.match(l) and LINE.match(l)[1] in missing))
     if text and not text.endswith('\n'): text += '\n'
-    fd = os.open(f, os.O_WRONLY | os.O_CREAT, 0o600)
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     os.fchmod(fd, 0o600)
     with os.fdopen(fd, 'w') as out: out.write(text + ''.join(new))
     print(f'  {os.path.relpath(f, ROOT)}: added {", ".join(missing)}')

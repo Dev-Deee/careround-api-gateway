@@ -39,7 +39,8 @@ echo "Audit log users" # their tables first, then the rights on them
 for s in patient round care-task; do
   db="${s//-/_}"; key="$(tr a-z- A-Z_ <<<"$s")_DB_PASSWORD"
   "${compose[@]}" --profile migrate run --rm --no-deps -T "$s-migrate" </dev/null >/dev/null || { echo "The migration of careround_${db}_db failed: see above" >&2; exit 1; }
-  password="$(sed -n "s/^$key=//p" "$here/.env")"
+  password="$(sed -nE "s/^[[:space:]]*(export[[:space:]]+)?$key[[:space:]]*=[[:space:]]*//p" "$here/.env" | tail -n 1)"
+  [[ "$password" =~ ^[A-Za-z0-9_-]{16,}$ ]] || { echo "$key in infra/.env must be at least 16 letters, digits, - or _. Delete the line and run this again to get a random one" >&2; exit 1; }
   { printf "\\set role careround_%s_app\n\\set password '%s'\n" "$db" "$password"; cat "$here/full/audit-user.sql"; } | # on stdin: never visible in a list of processes
     "${compose[@]}" exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" >/dev/null' sh "careround_${db}_db"
 done
