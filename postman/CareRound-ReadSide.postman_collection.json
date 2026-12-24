@@ -174,7 +174,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Nkem\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.nkem.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0821{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMREAD-NKEM-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Nkem\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.nkem.{{runId}}@careround.com\",\n  \"phoneNumber\": \"080{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMREAD-NKEM-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -223,7 +223,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Ola\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.ola.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0822{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMREAD-OLA-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Ola\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.ola.{{runId}}@careround.com\",\n  \"phoneNumber\": \"081{{runId}}\",\n  \"role\": \"NURSE\",\n  \"grade\": \"STAFF_NURSE\",\n  \"licenseNumber\": \"LIC-PMREAD-OLA-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
@@ -272,7 +272,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Dami\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.dami.{{runId}}@careround.com\",\n  \"phoneNumber\": \"0823{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMREAD-DAMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
+              "raw": "{\n  \"firstName\": \"Dami\",\n  \"lastName\": \"Run{{runId}}\",\n  \"email\": \"pmread.dami.{{runId}}@careround.com\",\n  \"phoneNumber\": \"090{{runId}}\",\n  \"role\": \"DOCTOR\",\n  \"grade\": \"MEDICAL_OFFICER\",\n  \"licenseNumber\": \"LIC-PMREAD-DAMI-{{runId}}\",\n  \"specialization\": \"General\",\n  \"assignedWardId\": \"{{wardPublicId}}\"\n}"
             }
           },
           "response": [],
