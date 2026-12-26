@@ -6,12 +6,17 @@
 ./infra/up.sh
 ```
 
-It needs Docker with Compose 2.30 or newer, Python 3, openssl, the nine `careround-*` repositories side by side and about 6 GB of free memory
+It needs Docker with Compose 2.30 or newer, Python 3, openssl, the ten `careround-*` repositories side by side and about 6 GB of free memory
 (the limits add up to 7.3 GB). Docker Desktop gives its containers less than that by default: Settings, Resources, Memory, 8 GB. There is no need to copy the `.env.example` files. It
 creates missing `.env` values (random, mode 600, never printed, existing ones untouched), builds the images one by one,
-starts everything and waits until all of it is healthy. Then the API is on <http://localhost:8080>.
+starts everything and waits until all of it is healthy. Then the web app is on <http://localhost:5180> and the API on <http://localhost:8080>.
 
-- Only the gateway has a port on this computer (127.0.0.1). Databases, Kafka, Redis and all gRPC ports stay on a private
+Settings of the web app, all optional, in `infra/.env`: `HOSPITAL_EMERGENCY_NUMBER` (shown when a ward could not be alerted; without it
+only "Shout for help now"), `WEB_IDLE_MINUTES` (5), `WEB_PORT` (5180), `WEB_API_URL` and `WEB_URL` (when they are not on this computer:
+invitations link to `WEB_URL/set-password`. Two services must then allow that address, each in the
+`.env` of its own repository: api-gateway in `APP_CORS_ALLOWED_ORIGINS`, and realtime-service in `APP_REALTIME_ALLOWED_ORIGINS`, or there are no live alerts). Run `up.sh` again after a change.
+
+- Only the gateway and the web app have a port on this computer (127.0.0.1). Databases, Kafka, Redis and all gRPC ports stay on a private
   network without a way in or out. auth- and patient-service also check that a call for an activation link, a one-time code
   or a family contact comes from notification-service (`NOTIFICATION_GRPC_KEY`).
 - patient-, round- and care-task-service log in to their database as `careround_<name>_app`. That user can add entries to the audit log,
