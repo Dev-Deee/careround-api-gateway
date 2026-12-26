@@ -129,6 +129,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careround_ward_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       WARD_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
+      AUTH_GRPC_ADDRESS: dns:///auth-service:9095
       PATIENT_GRPC_ADDRESS: dns:///patient-service:9090
       USER_GRPC_ADDRESS: dns:///user-service:9091
     depends_on:
