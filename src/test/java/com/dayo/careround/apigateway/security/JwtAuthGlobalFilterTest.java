@@ -1,5 +1,12 @@
 package com.dayo.careround.apigateway.security;
 
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.ArgumentMatchers.anyString;
+import org.springframework.data.redis.core.ReactiveValueOperations;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.junit.jupiter.api.BeforeEach;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -26,6 +33,35 @@ class JwtAuthGlobalFilterTest {
     private static KeyPair keys;
     private static KeyPair otherKeys;
     private static JwtAuthGlobalFilter filter;
+    private static final ReactiveStringRedisTemplate redis = mock(ReactiveStringRedisTemplate.class);
+    @SuppressWarnings("unchecked")
+    private static final ReactiveValueOperations<String, String> values = mock(ReactiveValueOperations.class);
+
+    @BeforeEach
+    void nobodyIsSwitchedOff() {
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(anyString())).thenReturn(Mono.empty());
+    }
+
+    @Test
+    void aSwitchedOffAccountIs401AtOnce() {
+        String header = "Bearer " + token(keys.getPrivate(), Instant.now().plus(Duration.ofMinutes(15)));
+        when(values.get(startsWith("careround:session-end:"))).thenReturn(Mono.just("off"));
+        assertUnauthorized(run("/api/v1/patients", header), "Session ended");
+        when(values.get(anyString())).thenReturn(Mono.just("1")); // ended long before this token was issued
+        assertThat(run("/api/v1/patients", header).forwarded).isTrue();
+        when(values.get(anyString())).thenReturn(Mono.just(String.valueOf(Instant.now().plusSeconds(60).getEpochSecond())));
+        assertUnauthorized(run("/api/v1/patients", header), "Session ended");
+    }
+
+    @Test
+    void withoutRedisNobodyIsLockedOut() {
+        String header = "Bearer " + token(keys.getPrivate(), Instant.now().plus(Duration.ofMinutes(15)));
+        when(values.get(anyString())).thenReturn(Mono.error(new IllegalStateException("down")));
+        assertThat(run("/api/v1/patients", header).forwarded).isTrue();
+        when(values.get(anyString())).thenReturn(Mono.never());
+        assertThat(run("/api/v1/patients", header).forwarded).isTrue();
+    }
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -33,7 +69,7 @@ class JwtAuthGlobalFilterTest {
         generator.initialize(2048);
         keys = generator.generateKeyPair();
         otherKeys = generator.generateKeyPair();
-        filter = new JwtAuthGlobalFilter(new JwtVerificationService(keys.getPublic()), new PublicPathMatcher());
+        filter = new JwtAuthGlobalFilter(new JwtVerificationService(keys.getPublic()), new PublicPathMatcher(), new EndedSessions(redis));
     }
 
     @Test

@@ -31,7 +31,7 @@ The whole system in containers: `careround-api-gateway/infra/up.sh`. After an `O
 | `app.routes.connect-timeout-ms` / `response-timeout-ms` | `2000` / `30000` | per route |
 | `app.cors.allowed-origins` | `http://localhost:*` | comma-separated origin patterns |
 | `app.cors.allow-credentials` | `false` | |
-| `app.rate-limit.login-per-minute` / `refresh-per-minute` / `activate-per-minute` | `10` / `30` / `10` | per client IP |
+| `app.rate-limit.login-per-minute` / `refresh-per-minute` / `unlock-per-minute` / `activate-per-minute` | `10` / `30` / `120` / `10` | per client IP |
 | `app.rate-limit.enabled` | `true` | |
 | `spring.data.redis.host` / `port` | `localhost` / `6379` | rate-limit counters |
 
@@ -46,7 +46,7 @@ and the public-path check.
 | 2 | `/api/v1/alerts/**` | notification 8087 | yes |
 | 3 | `/api/v1/escalations/**` | notification 8087 | yes |
 | 4 | `/api/v1/admin/notifications`, `/api/v1/admin/notifications/**` | notification 8087 | yes |
-| 5 | `/.well-known/jwks.json`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/activate-account` (GET page + form POST), `/api/v1/auth/confirm-email-change` | auth 8081 | **public** (rate-limited) |
+| 5 | `/.well-known/jwks.json`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/unlock`, `/api/v1/auth/activate-account` (GET page + form POST), `/api/v1/auth/confirm-email-change` | auth 8081 | **public** (rate-limited) |
 | 6 | `/api/v1/auth/**` | auth 8081 | yes |
 | 7 | `/api/v1/users/**` | user 8082 | yes |
 | 8 | `/api/v1/wards/**`, `/api/v1/attendance/**`, `/api/v1/charge-assignments/**`, `/api/v1/charge-succession/**`, `/api/v1/handovers/**`, `/api/v1/shift-definitions/**`, `/api/v1/staffing-requirements/**` | ward 8083 | yes |
@@ -73,7 +73,7 @@ Every gateway-generated error uses the services' body: `{"status", "error", "mes
 |---|---|
 | 401 + `WWW-Authenticate: Bearer` | protected route without a Bearer token, or with an invalid/expired one (`Missing bearer token`, `Invalid token`, `Token expired`) |
 | 404 | no route matches |
-| 429 + `Retry-After` | rate limit on login/refresh/activate-account exceeded |
+| 429 + `Retry-After` | rate limit on login/refresh/unlock/activate-account exceeded |
 | 503 | the service could not be reached (connection refused / connect timeout) |
 | 504 | the service did not answer within the response timeout |
 | 500 | anything unexpected (logged at ERROR with the stack trace; generic message to the client) |
@@ -92,7 +92,9 @@ the service, returned on the response (also on 401/404/429) and on the gateway's
 
 - CORS is configured only here. Allowed headers `Authorization, Content-Type, Accept, X-Access-Reason, X-Request-Id`; `X-Request-Id` is
   exposed. The services configure no CORS, so responses carry exactly one set of CORS headers.
-- Rate limiting covers only login, refresh, activate-account and confirm-email-change, per client IP (socket peer; `X-Forwarded-For` is not
+- **Ended sessions:** a valid token is 401 `Session ended` once auth-service wrote `careround:session-end:{userId}` in Redis (account
+  switched off, or a new password). If Redis is down or slower than 300 ms (`app.session-end.redis-timeout-ms`) the token is accepted until it expires.
+- Rate limiting covers only login, refresh, unlock, activate-account and confirm-email-change, per client IP (socket peer; `X-Forwarded-For` is not
   trusted) in fixed one-minute windows counted in Redis. If Redis is down or slower than 500 ms the request is allowed
   and a WARN is logged (fail open), so a Redis outage cannot lock staff out. `/ws` is never limited.
 - A ward behind one NAT address shares one budget; raise the limits if tablets share an IP.

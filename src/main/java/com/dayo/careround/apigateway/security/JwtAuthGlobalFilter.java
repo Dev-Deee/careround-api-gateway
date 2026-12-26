@@ -1,5 +1,6 @@
 package com.dayo.careround.apigateway.security;
 
+import io.jsonwebtoken.Claims;
 import com.dayo.careround.apigateway.utils.ErrorResponses;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -28,6 +29,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
 
     private final JwtVerificationService jwtVerificationService;
     private final PublicPathMatcher publicPathMatcher;
+    private final EndedSessions endedSessions;
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -41,14 +43,15 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             return unauthorized(exchange, "Missing bearer token");
         }
 
+        Claims claims;
         try {
-            jwtVerificationService.verifyToken(header.substring(7));
+            claims = jwtVerificationService.verifyToken(header.substring(7));
         } catch (ExpiredJwtException e) {
             return unauthorized(exchange, "Token expired");
         } catch (JwtException | IllegalArgumentException e) {
             return unauthorized(exchange, "Invalid token");
         }
-        return chain.filter(exchange);
+        return endedSessions.isEnded(claims).flatMap(ended -> ended ? unauthorized(exchange, "Session ended") : chain.filter(exchange));
     }
 
     private static Mono<Void> unauthorized(ServerWebExchange exchange, String message) {

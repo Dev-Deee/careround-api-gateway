@@ -27,7 +27,7 @@ public final class RouteTable {
             new GatewayRoute("notification-admin", Service.NOTIFICATION, Access.JWT,
                     List.of("/api/v1/admin/notifications", "/api/v1/admin/notifications/**")),
             new GatewayRoute(AUTH_PUBLIC_ROUTE_ID, Service.AUTH, Access.PUBLIC,
-                    List.of("/.well-known/jwks.json", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/activate-account",
+                    List.of("/.well-known/jwks.json", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/unlock", "/api/v1/auth/activate-account",
                             "/api/v1/auth/confirm-email-change")),
             new GatewayRoute("auth", Service.AUTH, Access.JWT,
                     List.of("/api/v1/auth/**")),
