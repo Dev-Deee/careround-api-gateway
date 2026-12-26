@@ -102,7 +102,7 @@ services:
       AUTH_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
       USER_GRPC_ADDRESS: dns:///user-service:9091
       WARD_GRPC_ADDRESS: dns:///ward-service:9093
-      ACTIVATION_BASE_URL: ${WEB_URL:-http://localhost:5180}/set-password # where invited staff choose their password
+      ACTIVATION_BASE_URL: ${WEB_URL:-http://localhost:${WEB_PORT:-5180}}/set-password # where invited staff choose their password
     depends_on:
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
@@ -260,7 +260,7 @@ services:
     build:
       context: ${CAREROUND_ROOT:?run ../up.sh}/careround-web
       args:
-        VITE_API_URL: ${WEB_API_URL:-http://localhost:8080}
+        VITE_API_URL: ${WEB_API_URL:-http://localhost:${GATEWAY_PORT:-8080}}
         VITE_IDLE_MINUTES: ${WEB_IDLE_MINUTES:-5}
         VITE_EMERGENCY_NUMBER: ${HOSPITAL_EMERGENCY_NUMBER:-}
     image: careround-web
