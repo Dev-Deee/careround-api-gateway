@@ -1,5 +1,5 @@
-# The whole system in containers: Postgres, Kafka, Redis and the nine services. Start it with ../up.sh (see ../README.md).
-# Only the gateway is reachable from this computer. Everything else, all gRPC ports included, stays on a private network.
+# The whole system in containers: Postgres, Kafka, Redis, the nine services and the web app. Start it with ../up.sh (see ../README.md).
+# Only the web app and the gateway are reachable from this computer. Everything else, all gRPC ports included, stays on a private network.
 name: careround-full
 
 x-service: &service
@@ -102,6 +102,7 @@ services:
       AUTH_GRPC_BIND_ADDRESS: 0.0.0.0 # inside the private network only
       USER_GRPC_ADDRESS: dns:///user-service:9091
       WARD_GRPC_ADDRESS: dns:///ward-service:9093
+      ACTIVATION_BASE_URL: ${WEB_URL:-http://localhost:5180}/set-password # where invited staff choose their password
     depends_on:
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
@@ -252,6 +253,21 @@ services:
     networks: [backend, edge]
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  # Static files. Its settings are built in: after a change in .env run ../up.sh again.
+  web:
+    <<: *service
+    build:
+      context: ${CAREROUND_ROOT:?run ../up.sh}/careround-web
+      args:
+        VITE_API_URL: ${WEB_API_URL:-http://localhost:8080}
+        VITE_IDLE_MINUTES: ${WEB_IDLE_MINUTES:-5}
+        VITE_EMERGENCY_NUMBER: ${HOSPITAL_EMERGENCY_NUMBER:-}
+    image: careround-web
+    mem_limit: 64m
+    networks: [edge]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5180}:5180"
 
   # One run each, started by ../up.sh
   patient-migrate:
