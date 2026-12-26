@@ -22,7 +22,7 @@ public class CorsConfig {
         config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Access-Reason", CorrelationIdFilter.HEADER)); // the reason for opening a patient of another ward
-        config.setExposedHeaders(List.of(CorrelationIdFilter.HEADER));
+        config.setExposedHeaders(List.of(CorrelationIdFilter.HEADER, "Retry-After")); // how long to wait after a 429
         config.setAllowCredentials(allowCredentials);
         config.setMaxAge(3600L);
 
