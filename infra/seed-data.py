@@ -11,6 +11,7 @@ Inputs come from the environment and from files, never from the command line, an
   NOTIFICATION_LOG  notification-service console log (activation links are read from it, never shown)
   SEED_STATE        output JSON with ids and the new accounts' passwords; created with mode 600. Keep it out of git.
   GATEWAY_URL       default http://localhost:8080
+  SEED_ADMIN        `full` gives the admin every permission (the live checks of careround-web need that)
 Every run makes a new ward, accounts and patient (suffix = run id). Shifts, staffing rules: reused when they exist.
 """
 import base64, json, os, re, secrets, string, sys, time, urllib.error, urllib.request
@@ -19,6 +20,9 @@ GW = os.environ.get('GATEWAY_URL', 'http://localhost:8080').rstrip('/')
 ROOT = os.environ.get('CAREROUND_ROOT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOG = os.environ.get('NOTIFICATION_LOG')
 STATE = os.environ.get('SEED_STATE')
+ADMIN_MAY = ['MANAGE_SYSTEM_CONFIG', 'GRANT_PERMISSIONS']
+if os.environ.get('SEED_ADMIN') == 'full':
+    ADMIN_MAY += ['CREATE_USER', 'DEACTIVATE_USER', 'RESET_PASSWORD', 'ASSIGN_WARD', 'VIEW_AUDIT_LOGS']
 SHIFTS = [('Morning', '07:00:00', '19:00:00'), ('Night', '19:00:00', '07:00:00')]
 TASK_TYPES = [('med', 'Medication', 'HIGH', True), ('obsHigh', 'Observations', 'HIGH', False), ('obsLow', 'Wound check', 'LOW', False)]
 
@@ -129,7 +133,7 @@ def main():
         state['taskTypes'][key] = t['id']
     print('ward and task types created')
 
-    people = [('admin', 'Ada', 'ADMIN', None, ['MANAGE_SYSTEM_CONFIG', 'GRANT_PERMISSIONS']),
+    people = [('admin', 'Ada', 'ADMIN', None, ADMIN_MAY),
               ('doctor', 'Dayo', 'DOCTOR', 'MEDICAL_OFFICER', None),
               ('chargeNurse', 'Chioma', 'NURSE', 'STAFF_NURSE', None),
               ('nurse', 'Tunde', 'NURSE', 'STAFF_NURSE', None)]
